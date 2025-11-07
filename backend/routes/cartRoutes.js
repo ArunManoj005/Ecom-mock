@@ -1,9 +1,8 @@
 import express from "express";
 import Cart from "../models/Cart.js";
+import Product from "../models/Product.js";
 
 const router = express.Router();
-
-// ✅ Add or update cart item
 router.post("/", async (req, res) => {
   try {
     const { productId, name, price, qty } = req.body;
@@ -31,7 +30,6 @@ router.post("/", async (req, res) => {
   }
 });
 
-// ✅ Get all cart items + total
 router.get("/", async (req, res) => {
   try {
     const items = await Cart.find();
@@ -43,7 +41,6 @@ router.get("/", async (req, res) => {
 });
 
 
-// ✅ Delete by productId (must come first)
 router.delete("/product/:productId", async (req, res) => {
   try {
     const deleted = await Cart.deleteOne({ productId: req.params.productId });
@@ -60,7 +57,6 @@ router.delete("/product/:productId", async (req, res) => {
   }
 });
 
-// ✅ Delete by _id (fallback)
 router.delete("/:id", async (req, res) => {
   try {
     const deleted = await Cart.findByIdAndDelete(req.params.id);
@@ -76,11 +72,28 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// ✅ Checkout mock route
+
 router.post("/checkout", async (req, res) => {
   try {
     const { cartItems, name, email } = req.body;
     const total = cartItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+
+    for (const item of cartItems) {
+      await Product.findOneAndUpdate(
+        { _id: item.productId },
+        {
+          $push: {
+            buyers: {
+              name,
+              email,
+              quantity: item.qty,
+              date: new Date(),
+            },
+          },
+        },
+        { new: true }
+      );
+    }
 
     await Cart.deleteMany({});
 
@@ -88,12 +101,13 @@ router.post("/checkout", async (req, res) => {
       name,
       email,
       total,
-      timestamp: new Date(),
       message: "Checkout successful!",
     });
   } catch (error) {
+    console.error("❌ Checkout Error:", error);
     res.status(500).json({ error: "Checkout failed" });
   }
 });
+
 
 export default router;

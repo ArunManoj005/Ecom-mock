@@ -4,7 +4,7 @@ const cartSchema = new mongoose.Schema({
   productId: {
     type: String,
     required: true,
-    unique: true, // ✅ prevents duplicate items in the cart
+    unique: true,
   },
   name: {
     type: String,
