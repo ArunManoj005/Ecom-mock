@@ -1,71 +1,169 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { ShoppingBag, Search } from "lucide-react";
 
 export default function Home() {
   const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState([]);
+  const [cartCount, setCartCount] = useState(0);
+  const [quantities, setQuantities] = useState({});
+  const [searchTerm, setSearchTerm] = useState("");
 
+  // 🧭 Load products + cart
   useEffect(() => {
-    axios.get("http://localhost:5000/api/products")
-      .then(res => setProducts(res.data));
+    axios
+      .get("http://localhost:5000/api/products")
+      .then((res) => setProducts(res.data))
+      .catch((err) => console.error("Error fetching products:", err));
+
+    axios
+      .get("http://localhost:5000/api/cart")
+      .then((res) => setCartCount(res.data.items.length))
+      .catch(() => {});
   }, []);
 
-  const addToCart = async (product) => {
-    const res = await axios.post("http://localhost:5000/api/cart", {
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      qty: 1
-    });
-    setCart(res.data);
+  // 🧮 Change quantity
+  const handleQtyChange = (id, delta) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [id]: Math.max(1, (prev[id] || 1) + delta),
+    }));
   };
 
+  // 🛒 Add to cart
+  const addToCart = async (product) => {
+    const qty = quantities[product._id] || 1;
+    await axios.post("http://localhost:5000/api/cart", {
+      productId: product._id,
+      name: product.name,
+      price: product.price,
+      qty,
+    });
+    setCartCount((prev) => prev + 1);
+  };
+
+  // 🔍 Filter products by search term
+  const filteredProducts = products.filter((p) =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-800 flex flex-col items-center py-10">
-      <h1 className="text-3xl font-bold mb-8">🛍️ Products</h1>
+<div className="min-h-screen bg-gradient-to-b from-pink-100 via-purple-100 to-white text-gray-800">
+{/* 🌐 Navbar */}{/* 🌐 Navbar */}
+<header className="flex justify-between items-center px-10 py-6 shadow-sm bg-white sticky top-0 z-50">
+  {/* 🔹 Left Section: Brand */}
+  <div className="flex items-center gap-2">
+    <div className="bg-purple-600 text-white p-2 rounded-xl">
+      <ShoppingBag size={20} />
+    </div>
+    <h1 className="font-bold text-xl text-gray-900">Nexora</h1>
+  </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 max-w-6xl w-full px-4">
-        {products.map((p) => (
-          <div key={p.id} className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md transition p-5 text-center">
-            <h2 className="font-semibold text-lg mb-2">{p.name}</h2>
-            <p className="text-gray-600 mb-4">${p.price}</p>
-            <button
-              onClick={() => addToCart(p)}
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition"
-            >
-              Add to Cart
-            </button>
-          </div>
-        ))}
-      </div>
+  {/* 🔹 Center Section: Search Bar (moved slightly right with mx-auto) */}
+  <div className="relative w-80 mx-auto hidden md:block"> 
+    <input
+      type="text"
+      placeholder="Search for products..."
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+      className="w-full border border-gray-300 rounded-full pl-10 pr-4 py-2 text-sm
+                 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-400
+                 hover:border-purple-400 focus-visible:outline-none transition-all duration-200"
+    />
+    <Search
+      size={18}
+      className="absolute top-2.5 left-3 text-gray-400 pointer-events-none"
+    />
+  </div>
 
-      
-      <div className="mt-12 w-full max-w-md bg-white p-6 rounded-xl shadow-md">
-  <h2 className="text-xl font-semibold mb-4">🛒 Cart</h2>
+  {/* 🔹 Right Section: Cart Icon */}
+  <Link
+    to="/checkout"
+    className="relative flex items-center hover:text-purple-600 transition"
+  >
+    <ShoppingBag size={26} />
+    {cartCount > 0 && (
+      <span className="absolute -top-2 -right-2 bg-purple-600 text-white text-xs font-semibold rounded-full px-2">
+        {cartCount}
+      </span>
+    )}
+  </Link>
+  <Link
+  to="/admin"
+  className="ml-6 px-4 py-2 border border-purple-600 text-purple-600 rounded-full text-sm font-medium hover:bg-purple-600 hover:text-white transition duration-200"
+>
+  Admin
+</Link>
 
-  {cart.length === 0 ? (
-    <p className="text-gray-500">No items in cart</p>
-  ) : (
-    <>
-      <ul className="space-y-2">
-        {cart.map((item) => (
-          <li key={item.productId} className="flex justify-between border-b pb-2">
-            <span>{item.name} × {item.qty}</span>
-            <span>${item.price * item.qty}</span>
-          </li>
-        ))}
-      </ul>
+</header>
 
-      {/* ✅ Proceed to Checkout Button */}
-      <Link to="/checkout">
-        <button className="mt-4 w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
-          Proceed to Checkout
+
+
+      {/* 🧭 Hero Section */}
+      <section className="text-center py-12">
+        <button className="px-6 py-2 bg-purple-100 text-purple-700 rounded-full text-sm font-medium mb-4">
+          ✨ Discover Our Collection
         </button>
-      </Link>
-    </>
-  )}
-</div>
+      </section>
+
+      {/* 🛍️ Product Grid */}
+      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-8 px-8 pb-16">
+        {filteredProducts.length > 0 ? (
+          filteredProducts.map((p) => (
+            <div
+              key={p._id}
+              className="bg-white rounded-2xl shadow-md hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col"
+            >
+              {/* Product Image */}
+              <div className="relative overflow-hidden">
+                {p.image && (
+                  <img
+                    src={p.image}
+                    alt={p.name}
+                    className="w-full h-64 object-cover transform hover:scale-105 transition-transform duration-500"
+                  />
+                )}
+                {p.tag && (
+                  <span className="absolute top-3 right-3 bg-purple-600 text-white text-xs px-3 py-1 rounded-full">
+                    {p.tag}
+                  </span>
+                )}
+              </div>
+
+              {/* Product Info */}
+              <div className="p-6 flex flex-col flex-1 justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800 mb-1">
+                    {p.name}
+                  </h3>
+                  <p className="text-gray-500 text-sm mb-4">
+                    {p.description ||
+                      "Stylish and comfortable fashion essentials."}
+                  </p>
+                </div>
+
+                {/* Price + Add Button */}
+                <div className="flex items-center justify-between mt-auto">
+                  <p className="text-lg font-semibold text-gray-900">
+                    ${p.price}
+                  </p>
+                  <button
+                    onClick={() => addToCart(p)}
+                    className="flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition"
+                  >
+                    <ShoppingBag size={16} />
+                    <span className="text-sm font-medium">Add</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-center col-span-3 text-gray-500">
+            No products found for “{searchTerm}”
+          </p>
+        )}
+      </div>
     </div>
   );
 }
