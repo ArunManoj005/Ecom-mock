@@ -10,8 +10,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/checkout" element={<CheckoutPage />} />
-        <Route path="/admin" element={<AdminPage />} /> {/* ✅ New route */}
-
+        <Route path="/admin" element={<AdminPage />} />
       </Routes>
     </Router>
   );
